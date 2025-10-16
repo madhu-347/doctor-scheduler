@@ -13,8 +13,9 @@
  */
 
 'use client';
-
+import { useState, useEffect } from 'react';
 import type { Appointment, Doctor, TimeSlot } from '@/types';
+import { AppointmentCard } from './AppointmentCard';
 
 interface DayViewProps {
   appointments: Appointment[];
@@ -50,6 +51,15 @@ export function DayView({ appointments, doctor, date }: DayViewProps) {
    *
    * Hint: You can use a loop or date-fns utilities
    */
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+useEffect(() => {
+  const interval = setInterval(() => {
+    setCurrentTime(new Date());
+  }, 60000); // Update every minute
+
+  return () => clearInterval(interval);
+}, []);
   function generateTimeSlots(): TimeSlot[] {
     // TODO: Implement time slot generation
     // Example structure:
@@ -57,8 +67,29 @@ export function DayView({ appointments, doctor, date }: DayViewProps) {
     //   { start: new Date(...8:00), end: new Date(...8:30), label: '8:00 AM' },
     //   { start: new Date(...8:30), end: new Date(...9:00), label: '8:30 AM' },
     //   ...
-    // ];
-    return [];
+    // 
+    const slots: TimeSlot[] = [];
+    const startHour = 8;
+    const endHour = 18; // 6 PM
+
+    for (let hour = startHour; hour < endHour; hour++) {
+      for (let minute of [0, 30]) {
+        const start = new Date(date);
+        start.setHours(hour, minute, 0, 0);
+
+        const end = new Date(start);
+        end.setMinutes(start.getMinutes() + 30);
+
+        const label = start.toLocaleTimeString([], {
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+
+        slots.push({ start, end, label });
+      }
+  }
+
+  return slots;
   }
 
   /**
@@ -67,24 +98,25 @@ export function DayView({ appointments, doctor, date }: DayViewProps) {
    * Given a time slot, find all appointments that overlap with it
    */
   function getAppointmentsForSlot(slot: TimeSlot): Appointment[] {
-    // TODO: Implement appointment filtering
-    // Check if appointment.startTime or appointment.endTime falls within the slot
-    return [];
-  }
+  return appointments.filter(app => {
+    const start = new Date(app.startTime);
+    return start >= slot.start && start < slot.end;
+  });
+}
 
   const timeSlots = generateTimeSlots();
 
   return (
-    <div className="day-view">
+    <div className="day-view bg-white ">
       {/* Day header */}
       <div className="mb-4">
-        <h3 className="text-lg font-semibold text-gray-900">
+        <h3 className="text-xl font-semibold text-gray-900">
           {/* TODO: Format date nicely (e.g., "Monday, October 15, 2024") */}
           {date.toDateString()}
         </h3>
         {doctor && (
           <p className="text-sm text-gray-600">
-            Dr. {doctor.name} - {doctor.specialty}
+            {doctor.name} - {doctor.specialty}
           </p>
         )}
       </div>
@@ -92,13 +124,14 @@ export function DayView({ appointments, doctor, date }: DayViewProps) {
       {/* Timeline grid */}
       <div className="border border-gray-200 rounded-lg overflow-hidden">
         {/* TODO: Implement the timeline */}
-        <div className="text-center text-gray-500 py-12">
-          <p>Day View Timeline Goes Here</p>
-          <p className="text-sm mt-2">
-            Implement time slots (8 AM - 6 PM) and position appointments
-          </p>
-
+        <div className="text-center text-gray-500">
           {/* Placeholder to show appointments exist */}
+          {/* Empty state */}
+          {appointments.length === 0 && (
+            <div className="mt-4 text-center text-gray-500 text-sm">
+              No appointments scheduled for this day
+            </div>
+          )}
           {appointments.length > 0 && (
             <div className="mt-4">
               <p className="text-sm font-medium">
@@ -125,14 +158,20 @@ export function DayView({ appointments, doctor, date }: DayViewProps) {
           ))}
         </div>
         */}
-      </div>
-
-      {/* Empty state */}
-      {appointments.length === 0 && (
-        <div className="mt-4 text-center text-gray-500 text-sm">
-          No appointments scheduled for this day
+        <div className="relative border-t border-gray-100 h-[900px] overflow-y-auto bg-white">
+        {timeSlots.map((slot, index) => (
+          <div key={index} className="flex items-center border-b border-gray-100 h-[70px]">
+            <div className="w-20 text-xs text-gray-500 pl-2">{slot.label}</div>
+            <div className="flex-1 h-full relative">
+              {/* Appointments layer */}
+              {getAppointmentsForSlot(slot).map((appointment) => (
+          <AppointmentCard key={appointment.id} appointment={appointment} />
+        ))}
+            </div>
+          </div>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -150,3 +189,5 @@ export function DayView({ appointments, doctor, date }: DayViewProps) {
  * - Color-code by appointment type (use APPOINTMENT_TYPE_CONFIG from types)
  * - Make it visually clear when appointments span multiple slots
  */
+
+

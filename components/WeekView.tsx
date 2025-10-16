@@ -15,6 +15,11 @@
 'use client';
 
 import type { Appointment, Doctor } from '@/types';
+import { addDays, format, isSameDay } from 'date-fns';
+import { getPatientById } from '@/data/mockData';
+import { AppointmentCard } from './AppointmentCard';
+
+
 
 interface WeekViewProps {
   appointments: Appointment[];
@@ -47,6 +52,7 @@ export function WeekView({ appointments, doctor, weekStartDate }: WeekViewProps)
    *
    * Starting from weekStartDate, create an array of the next 7 days
    */
+  console.log("appointments",appointments)
   function getWeekDays(): Date[] {
     // TODO: Implement week days generation
     // Example:
@@ -56,7 +62,8 @@ export function WeekView({ appointments, doctor, weekStartDate }: WeekViewProps)
     //   ...
     //   addDays(weekStartDate, 6), // Sunday
     // ];
-    return [];
+    return Array.from({ length: 7 }, (_, i) => addDays(weekStartDate, i));
+
   }
 
   /**
@@ -64,28 +71,54 @@ export function WeekView({ appointments, doctor, weekStartDate }: WeekViewProps)
    */
   function generateTimeSlots() {
     // TODO: Implement (can be same as DayView)
-    return [];
+    const slots = [];
+  const startHour = 8;
+  const endHour = 18;
+  for (let hour = startHour; hour < endHour; hour++) {
+    for (let minute of [0, 30]) {
+      slots.push({
+        label: `${hour.toString().padStart(2, '0')}:${minute === 0 ? '00' : '30'}`,
+        start: new Date(2025, 0, 1, hour, minute),
+      });
+    }
   }
+  return slots;
+}
 
   /**
    * TODO: Get appointments for a specific day
    */
   function getAppointmentsForDay(date: Date): Appointment[] {
     // TODO: Filter appointments that fall on this specific day
-    return [];
+    return appointments.filter(apt => isSameDay(new Date(apt.startTime), date));
   }
 
   /**
    * TODO: Get appointments for a specific day and time slot
    */
-  function getAppointmentsForDayAndSlot(date: Date, slotStart: Date): Appointment[] {
-    // TODO: Filter appointments for this day and time
-    return [];
-  }
+ function getAppointmentsForDayAndSlot(date: Date, slotStart: Date): Appointment[] {
+  // Create slot boundaries *for this specific day*
+  const daySlotStart = new Date(date);
+  daySlotStart.setHours(slotStart.getHours(), slotStart.getMinutes(), 0, 0);
+
+  const daySlotEnd = new Date(daySlotStart);
+  daySlotEnd.setMinutes(daySlotStart.getMinutes() + 30);
+
+  return appointments.filter(apt => {
+    const start = new Date(apt.startTime);
+    const end = new Date(apt.endTime);
+
+    return (
+      isSameDay(start, date) &&
+      ((start >= daySlotStart && start < daySlotEnd) ||
+        (end > daySlotStart && end <= daySlotEnd) ||
+        (start <= daySlotStart && end >= daySlotEnd))
+    );
+  });
+}
 
   const weekDays = getWeekDays();
   const timeSlots = generateTimeSlots();
-
   return (
     <div className="week-view">
       {/* Week header */}
@@ -104,13 +137,14 @@ export function WeekView({ appointments, doctor, weekStartDate }: WeekViewProps)
       {/* Week grid - may need horizontal scroll on mobile */}
       <div className="border border-gray-200 rounded-lg overflow-x-auto">
         {/* TODO: Implement the week grid */}
-        <div className="text-center text-gray-500 py-12">
-          <p>Week View Grid Goes Here</p>
-          <p className="text-sm mt-2">
-            Implement 7-day grid (Mon-Sun) with time slots
-          </p>
-
+        <div className="text-center text-gray-500">
           {/* Placeholder to show appointments exist */}
+          {/* Empty state */}
+            {appointments.length === 0 && (
+              <div className="mt-4 text-center text-gray-500 text-sm">
+                No appointments scheduled for this week
+              </div>
+            )}
           {appointments.length > 0 && (
             <div className="mt-4">
               <p className="text-sm font-medium">
@@ -121,43 +155,37 @@ export function WeekView({ appointments, doctor, weekStartDate }: WeekViewProps)
         </div>
 
         {/* TODO: Replace above with actual grid implementation */}
-        {/* Example structure:
-        <table className="min-w-full">
-          <thead>
-            <tr>
-              <th className="w-20 p-2 text-xs bg-gray-50">Time</th>
-              {weekDays.map((day, index) => (
-                <th key={index} className="p-2 text-xs bg-gray-50 border-l">
-                  <div className="font-semibold">{format(day, 'EEE')}</div>
-                  <div className="text-gray-600">{format(day, 'MMM d')}</div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {timeSlots.map((slot, slotIndex) => (
-              <tr key={slotIndex} className="border-t">
-                <td className="p-2 text-xs text-gray-600">{slot.label}</td>
-                {weekDays.map((day, dayIndex) => (
-                  <td key={dayIndex} className="p-1 border-l align-top min-h-[60px]">
-                    {getAppointmentsForDayAndSlot(day, slot.start).map(apt => (
-                      <AppointmentCard key={apt.id} appointment={apt} compact />
-                    ))}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        */}
-      </div>
 
-      {/* Empty state */}
-      {appointments.length === 0 && (
-        <div className="mt-4 text-center text-gray-500 text-sm">
-          No appointments scheduled for this week
-        </div>
-      )}
+       <div className="overflow-x-auto border border-gray-200 rounded-lg">
+  <table className="min-w-full border-collapse table-auto">
+    <thead>
+      <tr>
+        <th className="w-20 p-2 text-xs bg-gray-50 border-r text-gray-700">Time</th>
+        {weekDays.map((day, index) => (
+          <th key={index} className="p-2 text-xs bg-gray-50 border-l text-gray-700">
+            <div className="font-semibold">{format(day, 'EEE')}</div>
+            <div className="text-gray-500">{format(day, 'MMM d')}</div>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+  {timeSlots.map((slot, i) => (
+    <tr key={i} className="border-t">
+      <td className="p-2 text-xs text-gray-600 border-r bg-gray-50">{slot.label}</td>
+      {weekDays.map((day, j) => (
+        <td key={j} className="p-1 border-l align-top relative h-[80px] overflow-visible">
+        {getAppointmentsForDayAndSlot(day, slot.start).map(apt => (
+  <AppointmentCard key={apt.id} appointment={apt} />
+))}
+        </td>
+      ))}
+    </tr>
+  ))}
+</tbody>
+  </table>
+</div>
+      </div>
     </div>
   );
 }

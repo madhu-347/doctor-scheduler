@@ -35,7 +35,7 @@ export class AppointmentService {
    */
   getAppointmentsByDoctor(doctorId: string): Appointment[] {
     // TODO: Implement - filter MOCK_APPOINTMENTS by doctorId
-    throw new Error('Not implemented - getAppointmentsByDoctor');
+    return MOCK_APPOINTMENTS.filter((appt) => appt.doctorId === doctorId);
   }
 
   /**
@@ -46,11 +46,22 @@ export class AppointmentService {
    * @param date - The date to filter by
    * @returns Array of appointments for that doctor on that date
    */
+  
   getAppointmentsByDoctorAndDate(doctorId: string, date: Date): Appointment[] {
     // TODO: Implement - filter by doctor AND date
     // Hint: You'll need to compare dates properly (same day, ignoring time)
-    throw new Error('Not implemented - getAppointmentsByDoctorAndDate');
-  }
+   const startOfDay = new Date(date);
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const endOfDay = new Date(date);
+  endOfDay.setHours(23, 59, 59, 999);
+
+  return MOCK_APPOINTMENTS.filter((appt) => {
+    if (appt.doctorId !== doctorId) return false;
+    const aptStart = new Date(appt.startTime); // mock uses startTime (ISO string)
+    return aptStart >= startOfDay && aptStart <= endOfDay;
+  });
+}
 
   /**
    * Get appointments for a specific doctor within a date range (for week view)
@@ -61,14 +72,35 @@ export class AppointmentService {
    * @param endDate - End of the date range
    * @returns Array of appointments within the date range
    */
-  getAppointmentsByDoctorAndDateRange(
-    doctorId: string,
-    startDate: Date,
-    endDate: Date
-  ): Appointment[] {
-    // TODO: Implement - filter by doctor AND date range
-    throw new Error('Not implemented - getAppointmentsByDoctorAndDateRange');
-  }
+  
+
+getAppointmentsByDoctorAndDateRange(
+  doctorId: string,
+  startDate: Date,
+  endDate: Date
+): Appointment[] {
+  const localStart = new Date(startDate);
+  localStart.setHours(0, 0, 0, 0);
+
+  const localEnd = new Date(endDate);
+  localEnd.setHours(23, 59, 59, 999);
+
+
+  const filtered = MOCK_APPOINTMENTS.filter((appt) => {
+    if (appt.doctorId !== doctorId) return false;
+
+    const apptStart = new Date(appt.startTime);
+    const apptEnd = new Date(appt.endTime);
+
+    // ✅ use local comparison instead of UTC mismatch
+    return (
+      apptStart.getTime() >= localStart.getTime() &&
+      apptStart.getTime() <= localEnd.getTime()
+    );
+  });
+
+  return filtered;
+}
 
   /**
    * Get a populated appointment (with patient and doctor objects)
@@ -80,8 +112,17 @@ export class AppointmentService {
   getPopulatedAppointment(appointment: Appointment): PopulatedAppointment | null {
     // TODO: Implement - merge appointment with patient and doctor data
     // Hint: Use getDoctorById and getPatientById from mockData
-    throw new Error('Not implemented - getPopulatedAppointment');
-  }
+      const doctor = getDoctorById(appointment.doctorId);
+      const patient = getPatientById(appointment.patientId);
+
+      if (!doctor || !patient) return null;
+
+      return {
+        ...appointment,
+        doctor,
+        patient,
+      };
+    }
 
   /**
    * Get all doctors
@@ -90,7 +131,7 @@ export class AppointmentService {
    */
   getAllDoctors(): Doctor[] {
     // TODO: Implement - return all doctors
-    throw new Error('Not implemented - getAllDoctors');
+    return MOCK_DOCTORS;
   }
 
   /**
@@ -100,8 +141,9 @@ export class AppointmentService {
    */
   getDoctorById(id: string): Doctor | undefined {
     // TODO: Implement - find doctor by ID
-    throw new Error('Not implemented - getDoctorById');
-  }
+    return MOCK_DOCTORS.find((doc) => doc.id === id);
+}
+
 
   /**
    * BONUS: Add any other helper methods you think would be useful

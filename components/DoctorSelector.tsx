@@ -16,6 +16,7 @@
 
 import { useState, useEffect } from 'react';
 import type { Doctor } from '@/types';
+import { appointmentService } from '@/services/appointmentService';
 
 interface DoctorSelectorProps {
   selectedDoctorId: string;
@@ -43,13 +44,8 @@ export function DoctorSelector({
 
   // TODO: Fetch doctors
   useEffect(() => {
-    // Option 1: Use appointmentService to get doctors
-    // const allDoctors = appointmentService.getAllDoctors();
-    // setDoctors(allDoctors);
-
-    // Option 2: Import MOCK_DOCTORS directly
-    // import { MOCK_DOCTORS } from '@/data/mockData';
-    // setDoctors(MOCK_DOCTORS);
+     const allDoctors = appointmentService.getAllDoctors();
+     setDoctors(allDoctors);
 
     console.log('TODO: Fetch doctors');
   }, []);
@@ -65,8 +61,7 @@ export function DoctorSelector({
       <select
         value={selectedDoctorId}
         onChange={(e) => onDoctorChange(e.target.value)}
-        className="block w-full px-4 py-2 pr-8 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-      >
+        className="flex items-center border border-gray-300 rounded-lg p-3 bg-white focus-within:ring-2 focus-within:ring-blue-400 transition-all duration-200"     >
         <option value="">Select a doctor...</option>
         {/* TODO: Map over doctors and create options */}
         {doctors.map((doctor) => (
@@ -76,8 +71,8 @@ export function DoctorSelector({
           </option>
         ))}
       </select>
-
-      {/* Option 2: Custom dropdown (BONUS)
+        <>
+        {/* Option 2: Custom dropdown (BONUS)
       <button
         type="button"
         className="w-full px-4 py-2 text-sm text-left border rounded-lg"
@@ -105,6 +100,8 @@ export function DoctorSelector({
         </div>
       )}
       */}
+        </>
+      
     </div>
   );
 }
